@@ -8,6 +8,7 @@
 <meta name="robots" content="noindex,nofollow">
 <title>Võ Đài LTV</title>
 <style>
+*{touch-action:none}
 html,body{margin:0;height:100%;background:#05060a;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 body{display:flex;align-items:center;justify-content:center;position:fixed;left:0;top:0;width:100%}
 canvas{flex:none}
@@ -30,7 +31,7 @@ body.touch #touch{display:block}
 #tP b,#fsb b{font-size:3.6vh}
 #rotate{display:none;position:fixed;inset:0;background:rgba(0,0,0,.92);color:#fff;font:bold 22px "Segoe UI",Arial;align-items:center;justify-content:center;text-align:center;z-index:9;padding:20px}
 @media (orientation:portrait){ body.touch #rotate{display:flex} }
-#net{display:none;position:fixed;inset:0;z-index:12;background:rgba(10,6,22,.93);align-items:center;justify-content:center;font-family:"Segoe UI",Arial,sans-serif;color:#fff;text-align:center;overflow:auto;touch-action:manipulation}
+#net{display:none;position:fixed;inset:0;z-index:12;background:rgba(10,6,22,.93);align-items:center;justify-content:center;font-family:"Segoe UI",Arial,sans-serif;color:#fff;text-align:center;overflow:auto}
 .np{margin:auto;padding:2vmin;display:flex;flex-direction:column;align-items:center;gap:1.6vmin;max-width:94vw}
 .np h2{margin:0;font-size:5.5vmin;color:#ffc400}
 .np .msg{margin:0;font-size:3.6vmin;color:#ddd;line-height:1.4}
@@ -1267,6 +1268,9 @@ function enableTouch(){ document.body.classList.add('touch'); }
 if ('ontouchstart' in window || (window.matchMedia && matchMedia('(pointer:coarse)').matches)) enableTouch();
 addEventListener('touchstart', enableTouch, { once: true });
 document.addEventListener('contextmenu', e => e.preventDefault());
+// chặn trình duyệt tự phóng to khi bấm 2 ngón / chạm nhanh 2 lần
+for (const ev of ['gesturestart', 'gesturechange', 'dblclick', 'touchmove']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
+document.addEventListener('touchend', e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
 function render(){
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   ctx.fillStyle = '#05060a'; ctx.fillRect(0, 0, W, H);
@@ -1714,17 +1718,9 @@ function ambient(i){                          // chuyển động nền
 }
 
 /* ---------- MÁY QUAY + TRẬN ĐẤU ---------- */
-const CAM = { x: W / 2, z: 1 };
-function camera(){
-  const xs = FIGHT.fs.map(f => f.x), lo = Math.min(...xs), hi = Math.max(...xs);
-  const z = Math.max(1, Math.min(1.2, 1.2 - (hi - lo - 360) / 1500));
-  const half = W / (2 * z), x = Math.max(half, Math.min(W - half, (lo + hi) / 2));
-  CAM.z += (z - CAM.z) * .07; CAM.x += (x - CAM.x) * .09;
-  const h2 = W / (2 * CAM.z); CAM.x = Math.max(h2, Math.min(W - h2, CAM.x));
-}
+const CAM = { x: W / 2, z: 1 };            // máy quay đứng yên: luôn thấy trọn sân đấu
 function renderFight(){
   const F = FIGHT;
-  camera();
   ctx.save();
   if (F.shake) ctx.translate((Math.random() - .5) * F.shake, (Math.random() - .5) * F.shake);
   ctx.translate(W / 2, H); ctx.scale(CAM.z, CAM.z); ctx.translate(-CAM.x, -H);
